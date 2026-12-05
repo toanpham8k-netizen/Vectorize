@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VectorCraft Studio — Chuyển Pixel sang Vector Sub-Pixel chuyên nghiệp</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Hidden Multi-File Input -->
+  <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif" multiple hidden />
+
+  <!-- Top Studio Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+          <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+          <path d="M2 2l7.586 7.586"/>
+          <circle cx="11" cy="11" r="2"/>
+        </svg>
+      </div>
+      <div class="brand-title">
+        VectorCraft Studio
+        <span class="badge-pro">Offline</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="kbd-hint" title="Copy bất kỳ hình ảnh nào rồi bấm Ctrl+V để dán thẳng vào ứng dụng">
+        Dán nhanh <kbd>Ctrl+V</kbd>
+      </div>
+      <button class="btn" id="btnLoadSamples" title="Tải bộ ảnh mẫu kiểm thử ngay">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        Thử ảnh mẫu
+      </button>
+      <button class="btn btn-primary" id="btnAddFiles">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Thêm ảnh (Hàng loạt)
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Floating Card Studio Workspace -->
+  <main class="workspace">
+    <!-- Left Floating Card: Batch Queue -->
+    <aside class="queue-sidebar">
+      <div class="panel-header">
+        <div class="panel-title">
+          Hàng đợi ảnh
+          <span class="count-pill" id="queueCountPill">0</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btnClearAll" disabled title="Xóa toàn bộ danh sách">
+          Xóa hết
+        </button>
+      </div>
+
+      <div class="batch-progress-bar" id="batchProgressBar">
+        <div class="batch-progress-text">
+          <span id="batchProgressLabel">Đang xử lý hàng loạt...</span>
+          <span id="batchProgressNumbers">0/0</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="batchProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="queue-list" id="queueList">
+        <div class="queue-empty" id="queueEmptyState">
+          <div class="queue-empty-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </div>
+          <div>
+            Chưa có hình ảnh nào. Kéo thả nhiều ảnh vào đây hoặc bấm <strong>Ctrl+V</strong>.
+          </div>
+        </div>
+      </div>
+
+      <div class="queue-footer">
+        <button class="btn btn-emerald btn-block" id="btnDownloadZip" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span id="btnDownloadZipText">Xuất tất cả .ZIP (0)</span>
+        </button>
+        <button class="btn btn-sm btn-block" id="btnDownloadAllIndividual" disabled title="Tải lần lượt từng file .svg riêng biệt">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Tải rời từng file .SVG
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Floating Card: Interactive Viewport -->
+    <section class="stage-area" id="stageArea">
+      <div class="stage-toolbar">
+        <div class="segmented-group" id="viewModeGroup">
+          <button class="seg-btn active" data-view="split">Trượt So Sánh</button>
+          <button class="seg-btn" data-view="sbs">Song Song</button>
+          <button class="seg-btn" data-view="vector">Chỉ Vector</button>
+          <button class="seg-btn" data-view="outline" title="Hiển thị đường Path và các điểm neo Bézier giống Illustrator">Khung Dây &amp; Nodes</button>
+        </div>
+
+        <div class="stage-right-tools">
+          <div class="bg-dots" title="Đổi màu nền vùng xem trước">
+            <button class="bg-swatch-btn bg-swatch-checker active" data-bg="checker" title="Nền caro trong suốt"></button>
+            <button class="bg-swatch-btn bg-swatch-dark" data-bg="dark" title="Nền tối"></button>
+            <button class="bg-swatch-btn bg-swatch-light" data-bg="light" title="Nền trắng sáng"></button>
+          </div>
+
+          <div class="zoom-controls">
+            <button class="icon-btn" id="btnZoomOut" title="Thu nhỏ">−</button>
+            <span class="zoom-readout" id="zoomReadout" title="Bấm để vừa khung hình">100%</span>
+            <button class="icon-btn" id="btnZoomIn" title="Phóng to kiểm tra viền Sub-pixel">+</button>
+            <button class="icon-btn" id="btnZoomFit" title="Vừa khung hình">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State Hero -->
+      <div class="empty-hero" id="emptyHero">
+        <div class="hero-card" id="heroDropCard">
+          <div class="hero-icon-ring">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+          </div>
+          <h1 class="hero-title">Kéo thả hình ảnh hoặc bấm Ctrl + V</h1>
+          <p class="hero-desc">
+            Chuyển đổi ảnh PNG, JPG, WEBP sang Vector SVG sắc nét bằng thuật toán khử răng cưa Sub-Pixel &amp; tối ưu đường cong Bézier.
+          </p>
+          <div class="hero-btn-row">
+            <button class="btn btn-primary" id="btnHeroBrowse">
+              Chọn một hoặc nhiều ảnh
+            </button>
+            <button class="btn" id="btnHeroSamples">
+              Tải ảnh mẫu kiểm thử
+            </button>
+          </div>
+          <div class="hero-features-inline">
+            <span>Khử viền răng cưa AA</span>
+            <span class="dot-sep">•</span>
+            <span>Sub-Pixel Bézier</span>
+            <span class="dot-sep">•</span>
+            <span>Xử lý hàng loạt đa nhân</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Canvas Viewport -->
+      <div class="canvas-viewport bg-checker" id="canvasViewport">
+        <div id="singleStageContainer" style="width:100%;height:100%;position:relative;">
+          <div class="artboard-wrapper" id="artboardWrapper">
+            <img class="artboard-layer brush-ghost-img" id="brushGhostImg" alt="" draggable="false" />
+            <div class="artboard-layer" id="rasterLayer">
+              <img class="raster-img" id="rasterPreviewImg" alt="Pixel gốc" draggable="false" />
+            </div>
+            <div class="artboard-layer vector-container" id="vectorLayer"></div>
+            <canvas class="artboard-layer paint-live-canvas" id="paintLiveCanvas"></canvas>
+            <canvas class="xray-overlay" id="xrayCanvas"></canvas>
+          </div>
+
+          <div class="brush-cursor-ring" id="brushCursorRing"></div>
+
+          <div class="split-badge left" id="badgeLeft">PIXEL GỐC</div>
+          <div class="split-badge right" id="badgeRight">VECTOR SVG</div>
+
+          <div class="split-divider" id="splitDivider">
+            <div class="split-handle-knob">↔</div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Container -->
+        <div class="side-by-side-grid" id="sbsContainer">
+          <div class="sbs-pane" id="sbsLeftPane">
+            <div class="split-badge left">PIXEL GỐC</div>
+            <div class="artboard-wrapper" id="sbsRasterWrapper">
+              <img class="raster-img" id="sbsRasterImg" alt="Pixel gốc" draggable="false" />
+            </div>
+          </div>
+          <div class="sbs-pane" id="sbsRightPane">
+            <div class="split-badge right">VECTOR SVG</div>
+            <div class="artboard-wrapper" id="sbsVectorWrapper">
+              <div class="vector-container" id="sbsVectorLayer"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loading Spinner Overlay -->
+        <div class="stage-loading" id="stageLoading">
+          <div class="loading-box">
+            <div class="spinner"></div>
+            <div>
+              <div style="font-weight:600;color:#fff;" id="loadingStageTitle">Đang chuyển sang Vector...</div>
+              <div style="font-size:11.5px;color:#94a3b8;" id="loadingStageSub">Giải mã Sub-pixel &amp; tối ưu đường cong</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Statistics Bar -->
+      <div class="stage-stats-bar">
+        <div class="stats-items" id="statsBarItems">
+          <span class="stat-chip">Kích thước: <strong id="statDim">—</strong></span>
+          <span class="stat-chip">Màu: <strong id="statColors">—</strong></span>
+          <span class="stat-chip">Path: <strong id="statPaths">—</strong></span>
+          <span class="stat-chip">Nodes: <strong id="statNodes">—</strong></span>
+          <span class="stat-chip">SVG: <strong id="statSize">—</strong></span>
+        </div>
+        <div>
+          Cuộn để thu phóng • Giữ chuột để kéo
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Floating Card: Inspector & Export -->
+    <aside class="inspector-sidebar">
+      <div class="panel-header">
+        <div class="panel-title">Tinh chỉnh Vector</div>
+        <button class="btn btn-ghost btn-link-accent btn-sm" id="btnResetParams" title="Khôi phục thông số mặc định">Mặc định</button>
+      </div>
+
+      <div class="inspector-scroll">
+        <!-- Subject Tools (3 Sleek Toggle Rows matching Reference Mockup!) -->
+        <div class="ctrl-section">
+          <div class="section-label">
+            <span>Công cụ chủ thể</span>
+            <button class="btn btn-ghost btn-sm" id="btnRestoreOrigBg" style="display:none;height:22px;padding:0 8px;font-size:11px;color:#fca5a5;" title="Khôi phục lại ảnh gốc trước khi tách nền">Hoàn tác nền</button>
+          </div>
+
+          <div class="feature-btn-stack">
+            <!-- 1. AI Remove Background Toggle Row -->
+            <button class="action-feature-btn" id="btnRemoveBgAI" disabled>
+              <span class="btn-left-label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+                <span>Xóa nền tự động (AI)</span>
+              </span>
+              <span class="status-tag-hidden" id="tagRemoveBgState">Tách chủ thể</span>
+              <span class="mini-toggle-pill" aria-hidden="true"></span>
+            </button>
+
+            <!-- 2. Interactive Background Brush Toggle Row -->
+            <button class="action-feature-btn" id="btnToggleBrush" disabled>
+              <span class="btn-left-label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 0 1 3 3L8 19l-5 1 1-5L18 3z"/></svg>
+                <span>Cọ vùng nền (Thêm / Bớt)</span>
+              </span>
+              <span class="status-tag-hidden" id="tagBrushState">Tắt</span>
+              <span class="mini-toggle-pill" aria-hidden="true"></span>
+            </button>
+
+            <!-- Brush Sub-panel -->
+            <div class="brush-subpanel" id="brushSubpanel">
+              <div class="brush-mode-btns" id="brushModeGroup">
+                <button class="brush-mode-btn erase active" data-bmode="erase" title="Tô để xóa thêm vùng nền thừa">
+                  🧹 Xóa thêm
+                </button>
+                <button class="brush-mode-btn restore" data-bmode="restore" title="Tô để lấy lại vùng chủ thể bị lẹm (có hiện bóng mờ ảnh gốc)">
+                  ✨ Khôi phục
+                </button>
+              </div>
+
+              <div>
+                <div class="ctrl-row">
+                  <span class="ctrl-label">Kích thước cọ <span style="color:var(--text-muted);font-size:10.5px;">([ / ])</span></span>
+                  <span class="ctrl-val" id="valBrushSize">28 px</span>
+                </div>
+                <input type="range" id="rngBrushSize" min="4" max="160" step="2" value="28" />
+              </div>
+
+              <div>
+                <div class="ctrl-row">
+                  <span class="ctrl-label">Độ mềm viền cọ</span>
+                  <span class="ctrl-val" id="valBrushSoftness">15%</span>
+                </div>
+                <input type="range" id="rngBrushSoftness" min="0" max="80" step="5" value="15" />
+              </div>
+
+              <div class="export-row-2col">
+                <button class="btn btn-sm" id="btnBrushUndo" disabled title="Hoàn tác nét cọ vừa vẽ (Ctrl + Z)">
+                  ↩ Hoàn tác
+                </button>
+                <button class="btn btn-sm btn-primary" id="btnBrushDone" title="Đóng chế độ cọ vẽ">
+                  ✓ Xong cọ
+                </button>
+              </div>
+              <div style="font-size:10.5px;color:var(--text-muted);line-height:1.35;">
+                Mẹo: Cuộn chuột để Phóng to • Giữ <kbd>Space</kbd> + kéo chuột để Di chuyển.
+              </div>
+            </div>
+
+            <!-- 3. Vector White Sticker Outline Toggle Row -->
+            <button class="action-feature-btn" id="btnStickerOutline">
+              <span class="btn-left-label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>
+                <span>Viền trắng Sticker (Vector)</span>
+              </span>
+              <span class="status-tag-hidden" id="tagStickerState">Tắt</span>
+              <span class="mini-toggle-pill" aria-hidden="true"></span>
+            </button>
+
+            <!-- Sticker Outline Sub-panel -->
+            <div class="sticker-subpanel" id="stickerOutlinePanel">
+              <div>
+                <div class="ctrl-row">
+                  <span class="ctrl-label">Độ dày viền Vector</span>
+                  <span class="ctrl-val" id="valStickerThickness">14 px</span>
+                </div>
+                <input type="range" id="rngStickerThickness" min="2" max="60" step="1" value="14" />
+              </div>
+
+              <div>
+                <div class="ctrl-row">
+                  <span class="ctrl-label">Độ Smooth (Bo mượt viền)</span>
+                  <span class="ctrl-val" id="valStickerSmooth">55%</span>
+                </div>
+                <input type="range" id="rngStickerSmooth" min="0" max="100" step="2" value="55" />
+              </div>
+
+              <div class="ctrl-row">
+                <span class="ctrl-label" style="font-size:12px;">Màu viền Vector</span>
+                <div class="outline-color-dots" id="outlineColorGroup">
+                  <button class="outline-swatch active" data-color="#ffffff" style="background:#ffffff;" title="Viền Trắng Sticker (#FFFFFF)"></button>
+                  <button class="outline-swatch" data-color="#111827" style="background:#111827;" title="Viền Đen (#111827)"></button>
+                  <button class="outline-swatch" data-color="#fef08a" style="background:#fef08a;" title="Viền Vàng Kem (#FEF08A)"></button>
+                  <input type="color" id="inpStickerCustomColor" value="#ffffff" title="Chọn màu viền tùy ý" style="width:22px;height:22px;border:none;background:none;cursor:pointer;padding:0;" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. Image Type Presets -->
+        <div class="ctrl-section">
+          <div class="section-label">1. Loại hình ảnh &amp; Phong cách</div>
+          <div class="preset-grid" id="presetGrid">
+            <button class="preset-card" data-preset="original">
+              <div class="preset-name">Giữ nguyên (Pixel)</div>
+              <div class="preset-desc">Giữ ảnh gốc, hỗ trợ viền trắng</div>
+            </button>
+            <button class="preset-card active" data-preset="logo">
+              <div class="preset-name">Logo / Icon phẳng</div>
+              <div class="preset-desc">Khử viền AA, góc sắc, ít node</div>
+            </button>
+            <button class="preset-card" data-preset="artwork_simple">
+              <div class="preset-name">Artwork đơn giản</div>
+              <div class="preset-desc">Gom mảng lớn, nét trơn gọn</div>
+            </button>
+            <button class="preset-card" data-preset="detailed">
+              <div class="preset-name">Minh họa màu</div>
+              <div class="preset-desc">Giữ chi tiết nhỏ &amp; dải màu</div>
+            </button>
+            <button class="preset-card" data-preset="bw">
+              <div class="preset-name">Line Art / Chữ B&amp;W</div>
+              <div class="preset-desc">Nét vẽ tay, chữ ký đen trắng</div>
+            </button>
+            <button class="preset-card" data-preset="poster">
+              <div class="preset-name">Poster / Pop Art</div>
+              <div class="preset-desc">Ảnh chụp thành mảng khối phẳng</div>
+            </button>
+            <button class="preset-card" data-preset="silhouette">
+              <div class="preset-name">Silhouette</div>
+              <div class="preset-desc">Gom chủ thể thành 1 khối đặc</div>
+            </button>
+            <button class="preset-card" data-preset="pixelart">
+              <div class="preset-name">Pixel Art 1:1</div>
+              <div class="preset-desc">Giữ cạnh vuông sắc nét</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Palette & Background Removal -->
+        <div class="ctrl-section">
+          <div class="section-label">
+            <span>2. Bảng màu &amp; Nền</span>
+            <span style="font-size:10px;color:var(--text-muted);text-transform:none;">Bấm ô màu để ẩn</span>
+          </div>
+
+          <div class="ctrl-row">
+            <span class="ctrl-label">Tự động tách bỏ màu nền</span>
+            <label class="switch">
+              <input type="checkbox" id="chkRemoveBg" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="ctrl-row">
+            <span class="ctrl-label">Tự động nhận diện số màu</span>
+            <label class="switch">
+              <input type="checkbox" id="chkAutoColors" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div id="manualColorSliderWrap" style="display:none;flex-direction:column;gap:5px;">
+            <div class="ctrl-row">
+              <span class="ctrl-label" style="font-size:12px;color:var(--text-secondary);">Giới hạn số màu tối đa</span>
+              <span class="ctrl-val" id="valMaxColors">10 màu</span>
+            </div>
+            <input type="range" id="rngMaxColors" min="2" max="28" step="1" value="10" />
+          </div>
+
+          <div class="palette-box" id="paletteSwatches">
+            <span style="font-size:11.5px;color:var(--text-muted);">Bảng màu sẽ hiện sau khi phân tích ảnh</span>
+          </div>
+        </div>
+
+        <!-- 3. Sub-Pixel Geometry & Curve Optimization -->
+        <div class="ctrl-section">
+          <div class="section-label">3. Đường cong &amp; Cấu trúc lớp</div>
+
+          <div class="ctrl-row">
+            <span class="ctrl-label">Cấu trúc xếp lớp</span>
+            <div class="segmented-group" id="layerModeGroup">
+              <button class="seg-btn active" data-layer="stacked" style="padding:4px 10px;font-size:11.5px;">Stacked</button>
+              <button class="seg-btn" data-layer="cutout" style="padding:4px 10px;font-size:11.5px;">Cutout</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Tối giản điểm neo (Ít Nodes)</span>
+              <span class="ctrl-val" id="valCurveTol">Chuẩn (1.40)</span>
+            </div>
+            <input type="range" id="rngCurveTol" min="0.35" max="4.50" step="0.05" value="1.40" />
+          </div>
+
+          <div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Gộp mảng nhiễu / Đổ bóng</span>
+              <span class="ctrl-val" id="valRegionClean">1.3</span>
+            </div>
+            <input type="range" id="rngRegionClean" min="0" max="2.8" step="0.1" value="1.3" />
+          </div>
+
+          <div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Độ mượt đường cong</span>
+              <span class="ctrl-val" id="valSmoothness">1.2</span>
+            </div>
+            <input type="range" id="rngSmoothness" min="0" max="2.5" step="0.1" value="1.2" />
+          </div>
+
+          <div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Độ nhạy giữ góc nhọn</span>
+              <span class="ctrl-val" id="valCorner">62°</span>
+            </div>
+            <input type="range" id="rngCorner" min="35" max="85" step="1" value="62" />
+          </div>
+
+          <div>
+            <div class="ctrl-row">
+              <span class="ctrl-label">Lọc bỏ hạt nhiễu nhỏ</span>
+              <span class="ctrl-val" id="valSpeckle">6 px</span>
+            </div>
+            <input type="range" id="rngSpeckle" min="0" max="32" step="1" value="6" />
+          </div>
+
+          <button class="btn btn-sm btn-block" id="btnApplyBatch" disabled title="Áp dụng bộ thông số hiện tại cho toàn bộ ảnh trong hàng đợi">
+            Áp dụng cho TẤT CẢ ảnh
+          </button>
+        </div>
+      </div>
+
+      <!-- Single Item Export Actions -->
+      <div class="export-footer">
+        <div class="export-row-2col">
+          <button class="btn" id="btnCopySvg" disabled title="Copy mã SVG để dán thẳng Ctrl+V vào Figma hoặc Adobe Illustrator">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy Figma
+          </button>
+          <button class="btn btn-primary" id="btnDownloadCurrent" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Xuất .SVG
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Global Drag & Drop Overlay -->
+  <div class="drop-overlay" id="dropOverlay">
+    <div class="drop-overlay-inner">
+      <div class="hero-icon-ring" style="margin:0 auto;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <h2>Thả hình ảnh vào đây để chuyển sang Vector</h2>
+      <p>Hỗ trợ thả cùng lúc nhiều file PNG, JPG, WEBP để xử lý hàng loạt</p>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/vectorizer-engine.js"></script>
+  <script src="js/ai-processor.js"></script>
+  <script src="js/zip-exporter.js"></script>
+  <script src="js/sample-generator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
